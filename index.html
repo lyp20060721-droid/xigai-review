@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#b83a2d">
+  <title>习思想 · 期末刷题</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="brand" data-view="home" aria-label="返回首页">
+        <span class="brand-mark">习</span>
+        <span><strong>期末刷题</strong><small>习思想题库</small></span>
+      </button>
+      <nav>
+        <button class="nav-btn active" data-view="home">首页</button>
+        <button class="nav-btn" data-view="practice">刷题</button>
+        <button class="nav-btn" data-view="mistakes">错题本</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="home-view" class="view active">
+        <div class="hero">
+          <div>
+            <span class="eyebrow">期末复习计划</span>
+            <h1>把不会的题，<br><em>练到真正会。</em></h1>
+            <p>覆盖 18 章题库。练习记录只保存在你的浏览器里，不联网、不上传。</p>
+            <div class="hero-actions">
+              <button class="primary-btn" id="quick-start">随机刷 20 题</button>
+              <button class="ghost-btn" data-view="practice">自定义练习</button>
+            </div>
+          </div>
+          <div class="progress-orbit">
+            <div class="orbit-value"><strong id="mastery-rate">0%</strong><span>总体正确率</span></div>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <article class="stat-card"><span>累计答题</span><strong id="total-attempts">0</strong><small>每一次都算数</small></article>
+          <article class="stat-card"><span>已练题目</span><strong id="practiced-count">0</strong><small id="question-total">共 0 题</small></article>
+          <article class="stat-card danger"><span>待巩固错题</span><strong id="active-mistakes">0</strong><small>连续答对 2 次移出</small></article>
+          <article class="stat-card"><span>连续学习</span><strong id="study-days">0 天</strong><small>今天也别断档</small></article>
+        </div>
+
+        <section class="panel">
+          <div class="section-heading">
+            <div><span class="eyebrow">章节掌握度</span><h2>哪里薄弱，一眼就知道</h2></div>
+            <button class="text-btn" data-view="practice">按章节练习 →</button>
+          </div>
+          <div id="chapter-progress" class="chapter-progress"></div>
+        </section>
+      </section>
+
+      <section id="practice-view" class="view">
+        <div class="page-heading">
+          <span class="eyebrow">自定义练习</span>
+          <h1>今天想怎么练？</h1>
+          <p>选章节、题型和数量，系统会自动记住你的答题表现。</p>
+        </div>
+        <div class="practice-layout">
+          <section class="panel setup-panel">
+            <div class="field-group">
+              <div class="field-title"><strong>练习范围</strong><button id="toggle-chapters" class="text-btn">全选 / 取消</button></div>
+              <div id="chapter-selector" class="chip-grid"></div>
+            </div>
+            <div class="field-group">
+              <div class="field-title"><strong>题型</strong></div>
+              <div id="type-selector" class="chip-grid compact"></div>
+            </div>
+            <div class="field-row">
+              <label><span>题目数量</span>
+                <select id="question-count">
+                  <option value="10">10 题</option>
+                  <option value="20" selected>20 题</option>
+                  <option value="30">30 题</option>
+                  <option value="50">50 题</option>
+                  <option value="all">全部</option>
+                </select>
+              </label>
+              <label><span>出题顺序</span>
+                <select id="question-order">
+                  <option value="random">随机顺序</option>
+                  <option value="sequence">题库顺序</option>
+                </select>
+              </label>
+            </div>
+            <button class="primary-btn wide" id="start-custom">开始练习</button>
+          </section>
+          <aside class="tip-card">
+            <span>复习建议</span>
+            <strong>先随机摸底，再集中攻错题。</strong>
+            <p>错题连续答对两次后会自动移出待巩固列表，避免“碰巧答对”造成虚假掌握。</p>
+          </aside>
+        </div>
+      </section>
+
+      <section id="mistakes-view" class="view">
+        <div class="page-heading row-heading">
+          <div><span class="eyebrow">错题本</span><h1>把薄弱点逐个清零</h1><p>保留历史错误次数，待巩固题可反复练习。</p></div>
+          <button class="primary-btn" id="start-mistakes">开始错题练习</button>
+        </div>
+        <div id="mistake-summary" class="mistake-summary"></div>
+        <div id="mistake-list" class="mistake-list"></div>
+      </section>
+
+      <section id="quiz-view" class="view quiz-view">
+        <div class="quiz-topline">
+          <button class="back-btn" id="exit-quiz">← 退出练习</button>
+          <div class="quiz-progress"><div id="quiz-progress-bar"></div></div>
+          <span id="quiz-counter">1 / 20</span>
+        </div>
+        <article class="question-card">
+          <div class="question-meta"><span id="question-chapter"></span><span id="question-type"></span></div>
+          <h2 id="question-text"></h2>
+          <p id="question-hint" class="question-hint"></p>
+          <div id="options" class="options"></div>
+          <div id="written-area" class="written-area hidden">
+            <textarea id="written-note" placeholder="可以先在这里组织答案（仅保存在当前页面）"></textarea>
+          </div>
+          <div id="feedback" class="feedback hidden"></div>
+          <div class="quiz-actions">
+            <button id="submit-answer" class="primary-btn">提交答案</button>
+            <button id="next-question" class="primary-btn hidden">下一题</button>
+          </div>
+        </article>
+      </section>
+
+      <section id="result-view" class="view">
+        <div class="result-card">
+          <span class="eyebrow">本轮完成</span>
+          <div class="result-score"><strong id="result-percent">0%</strong><span>正确率</span></div>
+          <h1 id="result-title">完成得不错</h1>
+          <p id="result-copy"></p>
+          <div class="result-stats">
+            <div><strong id="result-correct">0</strong><span>答对</span></div>
+            <div><strong id="result-wrong">0</strong><span>答错</span></div>
+            <div><strong id="result-total">0</strong><span>总题数</span></div>
+          </div>
+          <div class="hero-actions centered">
+            <button class="primary-btn" id="retry-wrong">重练本轮错题</button>
+            <button class="ghost-btn" data-view="home">返回首页</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>数据保存在本机浏览器 · 题库来源：用户提供的期末复习资料</footer>
+  </div>
+  <script src="questions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
