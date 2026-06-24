@@ -13,7 +13,15 @@
 - 答错自动进入错题本
 - 错题连续答对 2 次后移出“待巩固”
 - 保留累计答题、正确率、章节掌握度和历史错误次数
+- 可接入 Supabase 后端，用账号/密码在手机和电脑间同步记录
 
 注意
 - 不要使用浏览器“清除网站数据”，否则本地练习记录会被清除。
 - 如果换浏览器或换电脑，原浏览器中的记录不会自动迁移。
+
+开启账号同步
+1. 创建 Supabase 项目。
+2. 在 Authentication -> Providers -> Email 中开启 Email 登录；为了普通账号名可用，建议关闭 Confirm email。
+3. 在 SQL Editor 中执行 supabase-schema.sql。
+4. 把项目的 Project URL 和 anon public key 填入 supabase-config.js。
+5. 重新上传/发布网页。

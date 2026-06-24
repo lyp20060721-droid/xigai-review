@@ -2,11 +2,14 @@
   const bank = window.QUESTION_BANK;
   const questions = bank.questions;
   const STORAGE_KEY = "xigai-review-v1";
+  const CLOUD_CONFIG = window.SUPABASE_CONFIG || {};
   const typeLabels = { single: "单选题", multiple: "多选题", judge: "判断题", short: "简答题", essay: "论述题" };
   const state = loadState();
+  const cloud = { client: null, user: null, enabled: false, busy: false, lastSync: null };
   let session = null;
   let selectedChapters = new Set(bank.chapters.map(item => item.number));
   let selectedTypes = new Set(Object.keys(typeLabels));
+  let cloudSaveTimer = null;
 
   function loadState() {
     try {
@@ -17,7 +20,9 @@
   }
 
   function saveState() {
+    state.updatedAt = new Date().toISOString();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    scheduleCloudSave();
   }
 
   function recordFor(id) {
@@ -31,6 +36,7 @@
     document.querySelectorAll(".nav-btn").forEach(el => el.classList.toggle("active", el.dataset.view === name));
     if (name === "home") renderDashboard();
     if (name === "mistakes") renderMistakes();
+    if (name === "cloud") renderCloud();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -270,6 +276,158 @@
       : `<div class="empty-state"><h2>错题本还是空的</h2><p>先去刷一轮题，错题会自动收进这里。</p></div>`;
   }
 
+  function cloudConfigured() {
+    return Boolean(CLOUD_CONFIG.url && CLOUD_CONFIG.anonKey && window.supabase);
+  }
+
+  function normalizeLoginAccount(value) {
+    const trimmed = String(value || "").trim();
+    return trimmed.includes("@") ? trimmed : `${trimmed}@xigai.local`;
+  }
+
+  async function initCloud() {
+    if (!cloudConfigured()) {
+      cloud.enabled = false;
+      renderCloud();
+      return;
+    }
+    cloud.client = window.supabase.createClient(CLOUD_CONFIG.url, CLOUD_CONFIG.anonKey);
+    cloud.enabled = true;
+    const { data } = await cloud.client.auth.getSession();
+    cloud.user = data.session?.user || null;
+    cloud.client.auth.onAuthStateChange(async (_event, sessionData) => {
+      cloud.user = sessionData?.user || null;
+      if (cloud.user) await syncFromCloud();
+      renderDashboard();
+      renderMistakes();
+      renderCloud();
+    });
+    if (cloud.user) await syncFromCloud();
+    renderCloud();
+  }
+
+  function renderCloud(message = "") {
+    const status = document.getElementById("cloud-status");
+    if (!status) return;
+    const form = document.getElementById("cloud-auth-form");
+    const panel = document.getElementById("cloud-user-panel");
+    if (!cloud.enabled) {
+      status.className = "cloud-status";
+      status.innerHTML = "云同步还没有启用：需要先在 <code>supabase-config.js</code> 中填入后端配置。当前答题记录仍会保存在本机浏览器。";
+      form.classList.remove("hidden");
+      panel.classList.add("hidden");
+      return;
+    }
+    if (cloud.user) {
+      status.className = "cloud-status ready";
+      const name = cloud.user.email?.replace(/@xigai\.local$/, "") || "当前账号";
+      status.textContent = message || `已登录：${name}${cloud.lastSync ? " · 上次同步 " + new Date(cloud.lastSync).toLocaleString() : ""}`;
+      form.classList.add("hidden");
+      panel.classList.remove("hidden");
+    } else {
+      status.className = message ? "cloud-status" : "cloud-status neutral";
+      status.textContent = message || "未登录。登录后会把本机记录合并到云端，之后可在手机和电脑间同步。";
+      form.classList.remove("hidden");
+      panel.classList.add("hidden");
+    }
+  }
+
+  function mergeProgress(local, remote) {
+    const merged = {
+      records: { ...(remote?.records || {}) },
+      studyDates: [...new Set([...(remote?.studyDates || []), ...(local?.studyDates || [])])].sort(),
+      updatedAt: new Date().toISOString()
+    };
+    for (const [id, localRecord] of Object.entries(local?.records || {})) {
+      const remoteRecord = merged.records[id] || {};
+      merged.records[id] = {
+        attempts: Math.max(localRecord.attempts || 0, remoteRecord.attempts || 0),
+        correct: Math.max(localRecord.correct || 0, remoteRecord.correct || 0),
+        wrong: Math.max(localRecord.wrong || 0, remoteRecord.wrong || 0),
+        activeMistake: Boolean(localRecord.activeMistake || remoteRecord.activeMistake),
+        recoveryStreak: Math.max(localRecord.recoveryStreak || 0, remoteRecord.recoveryStreak || 0)
+      };
+      if (merged.records[id].recoveryStreak >= 2) merged.records[id].activeMistake = false;
+    }
+    return merged;
+  }
+
+  function replaceLocalState(nextState) {
+    state.records = nextState.records || {};
+    state.studyDates = nextState.studyDates || [];
+    state.updatedAt = nextState.updatedAt || new Date().toISOString();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  async function syncFromCloud() {
+    if (!cloud.enabled || !cloud.user || cloud.busy) return;
+    cloud.busy = true;
+    try {
+      const { data, error } = await cloud.client
+        .from("review_progress")
+        .select("data")
+        .eq("user_id", cloud.user.id)
+        .maybeSingle();
+      if (error) throw error;
+      const merged = mergeProgress(state, data?.data || {});
+      replaceLocalState(merged);
+      await uploadCloudState();
+      cloud.lastSync = new Date().toISOString();
+    } catch (error) {
+      renderCloud(`同步失败：${error.message || error}`);
+    } finally {
+      cloud.busy = false;
+    }
+  }
+
+  async function uploadCloudState() {
+    if (!cloud.enabled || !cloud.user) return;
+    const payload = {
+      user_id: cloud.user.id,
+      data: { records: state.records || {}, studyDates: state.studyDates || [], updatedAt: new Date().toISOString() },
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await cloud.client.from("review_progress").upsert(payload);
+    if (error) throw error;
+    cloud.lastSync = new Date().toISOString();
+  }
+
+  function scheduleCloudSave() {
+    if (!cloud.enabled || !cloud.user) return;
+    clearTimeout(cloudSaveTimer);
+    cloudSaveTimer = setTimeout(() => uploadCloudState().then(() => renderCloud()).catch(error => renderCloud(`自动同步失败：${error.message || error}`)), 900);
+  }
+
+  async function authWithPassword(mode) {
+    if (!cloud.enabled) return renderCloud();
+    const email = normalizeLoginAccount(document.getElementById("cloud-email").value);
+    const password = document.getElementById("cloud-password").value;
+    if (!email || !password) return renderCloud("请填写账号和密码。");
+    if (password.length < 6) return renderCloud("密码至少 6 位。");
+    renderCloud(mode === "signup" ? "正在注册..." : "正在登录...");
+    const result = mode === "signup"
+      ? await cloud.client.auth.signUp({ email, password })
+      : await cloud.client.auth.signInWithPassword({ email, password });
+    if (result.error) return renderCloud(result.error.message);
+    cloud.user = result.data.user || result.data.session?.user || null;
+    if (cloud.user) await syncFromCloud();
+    renderCloud(mode === "signup" ? "注册成功，已同步本机记录。" : "登录成功，已同步记录。");
+  }
+
+  document.getElementById("cloud-login")?.addEventListener("click", () => authWithPassword("login"));
+  document.getElementById("cloud-signup")?.addEventListener("click", () => authWithPassword("signup"));
+  document.getElementById("cloud-sync-now")?.addEventListener("click", async () => {
+    await syncFromCloud();
+    renderDashboard();
+    renderMistakes();
+    renderCloud("同步完成。");
+  });
+  document.getElementById("cloud-logout")?.addEventListener("click", async () => {
+    if (cloud.enabled) await cloud.client.auth.signOut();
+    cloud.user = null;
+    renderCloud("已退出登录。本机记录仍保留。");
+  });
+
   function shuffle(items) {
     for (let i = items.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -284,4 +442,5 @@
 
   renderSetup();
   renderDashboard();
+  initCloud();
 })();

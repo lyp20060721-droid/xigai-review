@@ -18,6 +18,7 @@
         <button class="nav-btn active" data-view="home">首页</button>
         <button class="nav-btn" data-view="practice">刷题</button>
         <button class="nav-btn" data-view="mistakes">错题本</button>
+        <button class="nav-btn" data-view="cloud">云同步</button>
       </nav>
     </header>
 
@@ -106,6 +107,38 @@
         <div id="mistake-list" class="mistake-list"></div>
       </section>
 
+      <section id="cloud-view" class="view">
+        <div class="page-heading">
+          <span class="eyebrow">账号同步</span>
+          <h1>手机和电脑接着练</h1>
+          <p>登录后会把本机答题记录合并到云端；换设备登录同一账号即可继续原来的进度。</p>
+        </div>
+        <div class="practice-layout">
+          <section class="panel setup-panel">
+            <div id="cloud-status" class="cloud-status"></div>
+            <div id="cloud-auth-form" class="cloud-form">
+              <label><span>账号 / 邮箱</span><input id="cloud-email" autocomplete="username" placeholder="例如：myname 或 myname@qq.com"></label>
+              <label><span>密码</span><input id="cloud-password" type="password" autocomplete="current-password" placeholder="至少 6 位"></label>
+              <div class="hero-actions">
+                <button class="primary-btn" id="cloud-login">登录并同步</button>
+                <button class="ghost-btn" id="cloud-signup">注册账号</button>
+              </div>
+            </div>
+            <div id="cloud-user-panel" class="hidden">
+              <div class="hero-actions">
+                <button class="primary-btn" id="cloud-sync-now">立即同步</button>
+                <button class="ghost-btn" id="cloud-logout">退出登录</button>
+              </div>
+            </div>
+          </section>
+          <aside class="tip-card">
+            <span>同步说明</span>
+            <strong>记录会合并，不会覆盖。</strong>
+            <p>同一道题会保留更高的答题次数、正确/错误次数和错题巩固状态；本机旧记录会在首次登录时自动上传。</p>
+          </aside>
+        </div>
+      </section>
+
       <section id="quiz-view" class="view quiz-view">
         <div class="quiz-topline">
           <button class="back-btn" id="exit-quiz">← 退出练习</button>
@@ -150,6 +183,8 @@
     <footer>数据保存在本机浏览器 · 题库来源：用户提供的期末复习资料</footer>
   </div>
   <script src="questions.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

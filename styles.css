@@ -21,6 +21,7 @@ body {
   font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
 }
 button, select, textarea { font: inherit; }
+input { font: inherit; }
 button { color: inherit; }
 .app-shell { min-height: 100vh; max-width: 1240px; margin: 0 auto; padding: 0 28px; }
 .topbar { height: 88px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
@@ -84,6 +85,11 @@ h1, h2, p { margin-top: 0; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 label span { display: block; font-weight: 700; margin-bottom: 9px; }
 select { width: 100%; padding: 12px; border: 1px solid var(--line); background: #fff; border-radius: 7px; }
+input { width: 100%; padding: 12px; border: 1px solid var(--line); background: #fff; border-radius: 7px; color: var(--ink); }
+.cloud-form { display: grid; gap: 18px; }
+.cloud-status { margin-bottom: 22px; padding: 16px 18px; border-radius: 10px; background: rgba(184,58,45,.08); color: var(--red); line-height: 1.7; }
+.cloud-status.ready { background: rgba(57,112,90,.08); color: var(--green); }
+.cloud-status.neutral { background: var(--paper); color: var(--muted); }
 .tip-card { color: #f8eee4; background: #272621; padding: 28px; border-radius: 14px; position: sticky; top: 20px; }
 .tip-card span { color: #d89a8d; font-size: 12px; letter-spacing: .16em; }
 .tip-card strong { display: block; font-family: "SimSun", serif; font-size: 26px; line-height: 1.35; margin: 20px 0; }

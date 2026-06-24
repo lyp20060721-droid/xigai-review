@@ -1650,7 +1650,7 @@
     {
       "chapter": 2,
       "chapterTitle": "第二章 以中国式现代化全面推进中华民族伟大复兴",
-      "type": "multiple",
+      "type": "single",
       "question": "坚持和发展中国特色社会主义的总任务是（ ）",
       "options": [
         {
@@ -5265,11 +5265,11 @@
       "chapter": 8,
       "chapterTitle": "第八章 发展全过程人民民主",
       "type": "multiple",
-      "question": "答案：AB 我国基层民主具体实现形式主要有（ ）.",
+      "question": "我国基层民主具体实现形式主要有（ ）.",
       "options": [
         {
           "key": "A",
-          "text": "以村民委员会为组织形态的农村村民ABC自治"
+          "text": "以村民委员会为组织形态的农村村民自治"
         },
         {
           "key": "B",
