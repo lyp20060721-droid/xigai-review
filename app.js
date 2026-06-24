@@ -109,7 +109,7 @@
 
   function startSession(items, title) {
     if (!items.length) return alert("当前没有可练习的题目。");
-    session = { items, index: 0, correct: 0, wrong: 0, wrongItems: [], selected: new Set(), answered: false, title };
+    session = { items, index: 0, correct: 0, wrong: 0, wrongItems: [], history: [], selected: new Set(), answered: false, title };
     showView("quiz");
     renderQuestion();
   }
@@ -122,6 +122,10 @@
     document.getElementById("quiz-progress-bar").style.width = `${session.index / session.items.length * 100}%`;
     document.getElementById("question-chapter").textContent = q.chapterTitle;
     document.getElementById("question-type").textContent = typeLabels[q.type];
+    const prior = state.records[q.id];
+    document.getElementById("question-stats").textContent = prior?.attempts
+      ? `历史：做过 ${prior.attempts} 次，错 ${prior.wrong || 0} 次`
+      : "历史：未练过";
     document.getElementById("question-text").textContent = q.question;
     document.getElementById("question-hint").textContent = q.type === "multiple" ? "可选择多个答案" : ["short", "essay"].includes(q.type) ? "先回忆作答，再对照参考答案自评" : "请选择一个答案";
     const optionsEl = document.getElementById("options");
@@ -134,6 +138,7 @@
     document.getElementById("submit-answer").classList.remove("hidden");
     document.getElementById("submit-answer").disabled = q.options.length > 0;
     document.getElementById("next-question").classList.add("hidden");
+    renderSessionHistory();
   }
 
   document.getElementById("options").addEventListener("click", event => {
@@ -164,6 +169,7 @@
     const expected = q.answer.split("").sort().join("");
     const isCorrect = given === expected;
     applyResult(q, isCorrect);
+    addSessionHistory(q, isCorrect, given || "未作答");
     document.querySelectorAll(".option").forEach(el => {
       const key = el.dataset.key;
       if (q.answer.includes(key)) el.classList.add("correct");
@@ -186,7 +192,9 @@
     const button = event.target.closest("[data-grade]");
     if (!button) return;
     const q = session.items[session.index];
-    applyResult(q, button.dataset.grade === "correct");
+    const isCorrect = button.dataset.grade === "correct";
+    applyResult(q, isCorrect);
+    addSessionHistory(q, isCorrect, isCorrect ? "自评：答对" : "自评：还没掌握");
     document.querySelector(".self-grade").remove();
     finishQuestionControls();
   });
@@ -213,6 +221,59 @@
     saveState();
   }
 
+  function addSessionHistory(q, isCorrect, given) {
+    const existingIndex = session.history.findIndex(item => item.index === session.index);
+    const item = {
+      index: session.index,
+      number: session.index + 1,
+      id: q.id,
+      type: q.type,
+      typeLabel: typeLabels[q.type],
+      chapterTitle: q.chapterTitle,
+      question: q.question,
+      given,
+      answer: q.answer || "原题库未提供参考答案",
+      isCorrect
+    };
+    if (existingIndex >= 0) session.history[existingIndex] = item;
+    else session.history.push(item);
+    renderSessionHistory(item);
+  }
+
+  function renderSessionHistory(activeItem = null) {
+    const title = document.getElementById("session-history-title");
+    const list = document.getElementById("session-history");
+    const detail = document.getElementById("session-history-detail");
+    if (!title || !list || !session) return;
+    title.textContent = `${session.history.length} 题已完成`;
+    if (!session.history.length) {
+      list.innerHTML = `<div class="history-empty">提交答案后，这里会显示本轮做过的题。</div>`;
+      detail.classList.add("hidden");
+      detail.innerHTML = "";
+      return;
+    }
+    list.innerHTML = session.history.map(item => `
+      <button class="history-item ${item.isCorrect ? "correct" : "wrong"}" data-history-index="${item.index}">
+        <span class="badge">${item.isCorrect ? "✓" : "!"}</span>
+        <span><p>${escapeHtml(item.question)}</p><small>${escapeHtml(item.chapterTitle)} · ${escapeHtml(item.typeLabel)}</small></span>
+        <small>#${item.number}</small>
+      </button>
+    `).join("");
+    if (activeItem) showHistoryDetail(activeItem);
+  }
+
+  function showHistoryDetail(item) {
+    const detail = document.getElementById("session-history-detail");
+    if (!detail) return;
+    detail.className = "history-detail";
+    detail.innerHTML = `
+      <strong>${item.isCorrect ? "答对了" : "答错/未掌握"} · 第 ${item.number} 题</strong>
+      <div>${escapeHtml(item.question)}</div>
+      <div>你的答案：${escapeHtml(item.given)}</div>
+      <div>正确答案：${escapeHtml(item.answer)}</div>
+    `;
+  }
+
   function showFeedback(isCorrect, text) {
     const feedback = document.getElementById("feedback");
     feedback.className = `feedback ${isCorrect ? "" : "wrong-feedback"}`;
@@ -233,6 +294,17 @@
     } else {
       renderResult();
     }
+  });
+
+  document.getElementById("session-history")?.addEventListener("click", event => {
+    const button = event.target.closest("[data-history-index]");
+    if (!button || !session) return;
+    const item = session.history.find(entry => entry.index === Number(button.dataset.historyIndex));
+    if (item) showHistoryDetail(item);
+  });
+
+  document.getElementById("clear-history-detail")?.addEventListener("click", () => {
+    document.getElementById("session-history-detail")?.classList.add("hidden");
   });
 
   document.getElementById("exit-quiz").addEventListener("click", () => {

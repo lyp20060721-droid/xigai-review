@@ -145,20 +145,30 @@
           <div class="quiz-progress"><div id="quiz-progress-bar"></div></div>
           <span id="quiz-counter">1 / 20</span>
         </div>
-        <article class="question-card">
-          <div class="question-meta"><span id="question-chapter"></span><span id="question-type"></span></div>
-          <h2 id="question-text"></h2>
-          <p id="question-hint" class="question-hint"></p>
-          <div id="options" class="options"></div>
-          <div id="written-area" class="written-area hidden">
-            <textarea id="written-note" placeholder="可以先在这里组织答案（仅保存在当前页面）"></textarea>
-          </div>
-          <div id="feedback" class="feedback hidden"></div>
-          <div class="quiz-actions">
-            <button id="submit-answer" class="primary-btn">提交答案</button>
-            <button id="next-question" class="primary-btn hidden">下一题</button>
-          </div>
-        </article>
+        <div class="quiz-layout">
+          <article class="question-card">
+            <div class="question-meta"><span id="question-chapter"></span><span id="question-type"></span><span id="question-stats"></span></div>
+            <h2 id="question-text"></h2>
+            <p id="question-hint" class="question-hint"></p>
+            <div id="options" class="options"></div>
+            <div id="written-area" class="written-area hidden">
+              <textarea id="written-note" placeholder="可以先在这里组织答案（仅保存在当前页面）"></textarea>
+            </div>
+            <div id="feedback" class="feedback hidden"></div>
+            <div class="quiz-actions">
+              <button id="submit-answer" class="primary-btn">提交答案</button>
+              <button id="next-question" class="primary-btn hidden">下一题</button>
+            </div>
+          </article>
+          <aside class="session-panel">
+            <div class="session-panel-head">
+              <div><span class="eyebrow">本轮记录</span><strong id="session-history-title">0 题已完成</strong></div>
+              <button class="text-btn" id="clear-history-detail">收起详情</button>
+            </div>
+            <div id="session-history-detail" class="history-detail hidden"></div>
+            <div id="session-history" class="session-history"></div>
+          </aside>
+        </div>
       </section>
 
       <section id="result-view" class="view">
